@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>தீர்வு AI — உங்கள் பிரச்சனைக்கு தீர்வு</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#070910;--s1:#0e1118;--s2:#141820;--s3:#1c2130;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --green:#00d47e;--green2:#00a862;--green-dim:rgba(0,212,126,0.12);
+  --text:#e8ecf4;--muted:rgba(232,236,244,0.5);--dim:rgba(232,236,244,0.25);
+  --radius:16px;--radius-sm:10px;
+}
+html,body{height:100%;font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+
+/* LAYOUT */
+.shell{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:56px 1fr;height:100vh;gap:0}
+@media(max-width:780px){.shell{grid-template-columns:1fr;grid-template-rows:56px 1fr 1fr}}
+
+/* HEADER */
+header{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:0 1.5rem;border-bottom:1px solid var(--border);background:rgba(7,9,16,0.9);backdrop-filter:blur(20px);z-index:10}
+.logo-mark{width:28px;height:28px;background:var(--green);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+header h1{font-size:14px;font-weight:600;letter-spacing:-0.01em}
+header h1 span{color:var(--green)}
+.api-wrap{margin-left:auto;display:flex;align-items:center;gap:8px}
+.api-input{background:var(--s2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:6px 12px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:11px;width:220px}
+.api-input:focus{outline:none;border-color:var(--green)}
+.api-input::placeholder{color:var(--dim)}
+.api-save{background:var(--green-dim);border:1px solid rgba(0,212,126,0.3);color:var(--green);border-radius:var(--radius-sm);padding:6px 14px;font-size:12px;cursor:pointer;font-family:'Sora',sans-serif}
+.api-save:hover{background:rgba(0,212,126,0.2)}
+
+/* CHAT PANEL */
+.chat-panel{background:var(--s1);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.chat-header{padding:1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.chat-header-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.chat-header p{font-size:12px;color:var(--muted)}
+.chat-header strong{font-size:13px;color:var(--text);display:block}
+.messages{flex:1;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.messages::-webkit-scrollbar{width:4px}
+.messages::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* MESSAGES */
+.msg{display:flex;gap:10px;max-width:92%;animation:msgIn 0.3s ease}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.msg.user{align-self:flex-end;flex-direction:row-reverse}
+.avatar{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;margin-top:2px}
+.avatar.ai{background:var(--green-dim);border:1px solid rgba(0,212,126,0.25);color:var(--green)}
+.avatar.user{background:var(--s3);border:1px solid var(--border2);color:var(--muted)}
+.bubble{padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.7}
+.msg.ai .bubble{background:var(--s2);border:1px solid var(--border);border-top-left-radius:4px;color:var(--text)}
+.msg.user .bubble{background:rgba(0,212,126,0.1);border:1px solid rgba(0,212,126,0.2);border-top-right-radius:4px;color:var(--text)}
+.typing{display:flex;gap:5px;align-items:center;padding:12px 14px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:bounce 1.2s ease-in-out infinite}
+.dot:nth-child(2){animation-delay:0.2s}
+.dot:nth-child(3){animation-delay:0.4s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+
+/* CHAT INPUT */
+.chat-input-wrap{padding:1rem;border-top:1px solid var(--border);display:flex;gap:8px}
+.chat-input{flex:1;background:var(--s2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:10px 14px;color:var(--text);font-family:'Sora',sans-serif;font-size:13px;resize:none;min-height:42px;max-height:100px;line-height:1.5}
+.chat-input:focus{outline:none;border-color:var(--green)}
+.chat-input::placeholder{color:var(--dim)}
+.send-btn{width:42px;height:42px;background:var(--green);border:none;border-radius:var(--radius-sm);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background 0.2s,transform 0.1s}
+.send-btn:hover{background:var(--green2)}
+.send-btn:active{transform:scale(0.95)}
+.send-btn svg{width:16px;height:16px;fill:none;stroke:#070910;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.send-btn:disabled{opacity:0.4;cursor:not-allowed}
+
+/* SOLUTION PANEL */
+.solution-panel{background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+.sol-header{padding:1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.sol-header p{font-size:12px;color:var(--muted)}
+.sol-header strong{font-size:13px;color:var(--text);display:block}
+.sol-content{flex:1;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:10px}
+.sol-content::-webkit-scrollbar{width:4px}
+.sol-content::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* EMPTY STATE */
+.empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:2rem;text-align:center}
+.empty-icon{font-size:40px;opacity:0.25}
+.empty-state p{font-size:13px;color:var(--dim);max-width:240px;line-height:1.65}
+
+/* VIDEO PLAYER */
+.player{background:#080c14;border:1px solid var(--border2);border-radius:var(--radius);overflow:hidden}
+.screen{min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem 1.5rem;text-align:center;position:relative}
+.s-pill{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(0,212,126,0.12);border:1px solid rgba(0,212,126,0.25);border-radius:20px;padding:3px 12px;font-size:10px;color:var(--green);white-space:nowrap;font-weight:500;letter-spacing:0.04em}
+.s-icon{font-size:40px;margin-bottom:12px;display:block}
+.s-title{font-size:16px;font-weight:600;color:#fff;margin-bottom:8px;line-height:1.3}
+.s-desc{font-size:12px;color:rgba(255,255,255,0.55);line-height:1.75;max-width:380px}
+.prog-track{height:2px;background:rgba(255,255,255,0.06)}
+.prog-fill{height:100%;background:var(--green);transition:width 0.5s ease}
+.v-controls{display:flex;align-items:center;gap:8px;padding:10px 14px;background:rgba(0,0,0,0.4)}
+.vb{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,0.07);border:none;color:#fff;cursor:pointer;font-size:10px;display:flex;align-items:center;justify-content:center}
+.vb:hover{background:rgba(255,255,255,0.15)}
+.vb.play{width:38px;height:38px;font-size:13px;background:var(--green)}
+.vb.play:hover{background:var(--green2)}
+.v-ctr{font-size:10px;color:rgba(255,255,255,0.3);margin-left:auto}
+.v-spd{background:transparent;border:none;color:rgba(255,255,255,0.3);font-size:10px;cursor:pointer;font-family:'Sora',sans-serif}
+.v-spd option{background:#1a1a2e}
+
+/* SOLUTION SECTIONS */
+.sol-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--radius);padding:1rem}
+.sol-lbl{font-size:10px;font-weight:600;letter-spacing:0.08em;color:var(--dim);text-transform:uppercase;margin-bottom:10px}
+.sol-text{font-size:12.5px;line-height:1.8;color:var(--muted)}
+.sol-text p+p{margin-top:8px}
+.steps-g{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.step-c{background:var(--s2);border-radius:var(--radius-sm);padding:8px 10px;display:flex;gap:8px}
+.sn{width:18px;height:18px;border-radius:50%;background:var(--green-dim);color:var(--green);font-size:9px;font-weight:600;flex-shrink:0;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.st{font-size:11px;font-weight:500;color:var(--text);margin-bottom:2px}
+.sd{font-size:10.5px;color:var(--muted);line-height:1.5}
+.tips-g{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.tip-c{background:rgba(0,212,126,0.05);border:1px solid rgba(0,212,126,0.15);border-radius:var(--radius-sm);padding:8px 10px}
+.tip-t{font-size:11px;font-weight:500;color:var(--green);margin-bottom:3px}
+.tip-d{font-size:10.5px;color:var(--muted);line-height:1.5}
+
+/* GENERATING */
+.generating{display:flex;align-items:center;gap:10px;padding:1rem;background:var(--s1);border:1px solid var(--border);border-radius:var(--radius);font-size:12px;color:var(--muted)}
+.gen-spin{width:16px;height:16px;border:2px solid var(--border2);border-top-color:var(--green);border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header>
+    <div class="logo-mark">🧠</div>
+    <h1>தீர்வு <span>AI</span></h1>
+    <div class="api-wrap">
+      <input class="api-input" type="password" id="apikey" placeholder="sk-ant-api03-..." />
+      <button class="api-save" onclick="saveKey()">சேமி ✓</button>
+    </div>
+  </header>
+
+  <!-- CHAT -->
+  <div class="chat-panel">
+    <div class="chat-header">
+      <div class="chat-header-dot"></div>
+      <div>
+        <strong>AI உடன் பேசுங்கள்</strong>
+        <p>உங்கள் பிரச்சனையை விவரியுங்கள்</p>
+      </div>
+    </div>
+    <div class="messages" id="messages">
+      <div class="msg ai">
+        <div class="avatar ai">✦</div>
+        <div class="bubble">வணக்கம்! உங்கள் பிரச்சனை என்னவென்று சொல்லுங்கள் — தமிழிலோ ஆங்கிலத்திலோ பேசலாம். நான் கேள்விகள் கேட்டு, சரியான தீர்வை உருவாக்குவேன் 😊</div>
+      </div>
+    </div>
+    <div class="chat-input-wrap">
+      <textarea class="chat-input" id="chatinput" placeholder="உங்கள் பிரச்சனை சொல்லுங்க..." rows="1" onkeydown="handleKey(event)" oninput="autoGrow(this)"></textarea>
+      <button class="send-btn" id="sendbtn" onclick="sendMsg()">
+        <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- SOLUTION -->
+  <div class="solution-panel">
+    <div class="sol-header">
+      <div>
+        <strong>தீர்வு Panel</strong>
+        <p>உரையாடலில் இருந்து solution generate ஆகும்</p>
+      </div>
+    </div>
+    <div class="sol-content" id="solcontent">
+      <div class="empty-state" id="emptystate">
+        <div class="empty-icon">💬</div>
+        <p>Chat-ல் உங்கள் பிரச்சனையை சொல்லுங்கள். AI புரிந்துகொண்டதும் இங்கே step-by-step solution + animated slides தோன்றும்.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let history = [];
+let slides = [], cur = 0, playing = false, timer = null;
+const savedKey = localStorage.getItem('teervu_key') || '';
+if (savedKey) document.getElementById('apikey').value = savedKey;
+
+function saveKey() {
+  const k = document.getElementById('apikey').value.trim();
+  if (k) { localStorage.setItem('teervu_key', k); showToast('Key சேமிக்கப்பட்டது ✓'); }
+}
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.style.cssText = 'position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:#00d47e;color:#070910;padding:8px 20px;border-radius:20px;font-size:13px;font-weight:500;z-index:999;animation:msgIn 0.3s ease';
+  t.textContent = msg; document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2200);
+}
+function getKey() { return document.getElementById('apikey').value.trim() || localStorage.getItem('teervu_key') || ''; }
+
+function autoGrow(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 100) + 'px'; }
+function handleKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); } }
+
+function addMsg(role, text) {
+  const msgs = document.getElementById('messages');
+  const d = document.createElement('div');
+  d.className = `msg ${role}`;
+  d.innerHTML = `<div class="avatar ${role}">${role === 'ai' ? '✦' : '◉'}</div><div class="bubble">${text.replace(/\n/g,'<br>')}</div>`;
+  msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping() {
+  const msgs = document.getElementById('messages');
+  const d = document.createElement('div'); d.id = 'typing-ind'; d.className = 'msg ai';
+  d.innerHTML = `<div class="avatar ai">✦</div><div class="bubble"><div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>`;
+  msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+}
+function removeTyping() { const t = document.getElementById('typing-ind'); if (t) t.remove(); }
+
+function showGenerating() {
+  const sc = document.getElementById('solcontent');
+  document.getElementById('emptystate') && (document.getElementById('emptystate').style.display = 'none');
+  const g = document.createElement('div'); g.id = 'gen-ind'; g.className = 'generating';
+  g.innerHTML = '<div class="gen-spin"></div><span>Solution slides உருவாக்குகிறோம்...</span>';
+  sc.innerHTML = ''; sc.appendChild(g);
+}
+function removeGenerating() { const g = document.getElementById('gen-ind'); if (g) g.remove(); }
+
+async function sendMsg() {
+  const input = document.getElementById('chatinput');
+  const text = input.value.trim();
+  if (!text) return;
+  const key = getKey();
+  if (!key) { showToast('API Key உள்ளிடுங்கள்!'); return; }
+
+  input.value = ''; input.style.height = 'auto';
+  document.getElementById('sendbtn').disabled = true;
+  addMsg('user', text);
+  history.push({ role: 'user', content: text });
+  showTyping();
+
+  try {
+    const sysPrompt = `You are a friendly Tamil-English bilingual problem-solving assistant. 
+Converse naturally with the user about their problem. Ask clarifying questions if needed.
+When you have enough information about the problem (usually after 1-3 exchanges), include a special JSON block at the END of your response like this:
+
+[SOLUTION_READY]
+{"steps":[{"icon":"emoji","title":"short title max 6 words","description":"2-3 sentence clear explanation"}],"fullSolution":"3-4 paragraph complete solution","tips":[{"title":"tip name","detail":"1-2 sentence tip"}],"summary":"one sentence what the solution is about"}
+[/SOLUTION_READY]
+
+Generate 5-6 steps and 3-4 tips. Use relevant emojis per step. 
+Always respond in the SAME LANGUAGE the user used (Tamil/English/mix).
+Be warm, conversational, and supportive. Keep chat replies concise (2-4 sentences).
+Only include the JSON block when you have enough context to provide a complete solution.`;
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1500, system: sysPrompt, messages: history })
+    });
+
+    if (!res.ok) throw new Error('API error');
+    const data = await res.json();
+    const full = data.content.map(b => b.text || '').join('');
+
+    const solMatch = full.match(/\[SOLUTION_READY\]([\s\S]*?)\[\/SOLUTION_READY\]/);
+    const chatText = full.replace(/\[SOLUTION_READY\][\s\S]*?\[\/SOLUTION_READY\]/, '').trim();
+
+    history.push({ role: 'assistant', content: full });
+    removeTyping();
+    if (chatText) addMsg('ai', chatText);
+
+    if (solMatch) {
+      showGenerating();
+      await new Promise(r => setTimeout(r, 600));
+      try {
+        const parsed = JSON.parse(solMatch[1].trim());
+        removeGenerating();
+        renderSolution(parsed);
+      } catch(e) { removeGenerating(); }
+    }
+
+  } catch(e) {
+    removeTyping();
+    addMsg('ai', 'மன்னிக்கவும், ஒரு பிழை ஏற்பட்டது. மீண்டும் முயற்சிக்கவும்.');
+  }
+  document.getElementById('sendbtn').disabled = false;
+}
+
+function renderSolution(data) {
+  slides = data.steps || [];
+  cur = 0; playing = false; clearInterval(timer);
+
+  const sc = document.getElementById('solcontent');
+  sc.innerHTML = '';
+
+  // Player
+  const player = document.createElement('div'); player.className = 'player';
+  player.innerHTML = `
+    <div class="screen">
+      <div class="s-pill" id="spill">படி 1/${slides.length}</div>
+      <span class="s-icon" id="sicon">${slides[0]?.icon||'💡'}</span>
+      <div class="s-title" id="stitle">${slides[0]?.title||''}</div>
+      <div class="s-desc" id="sdesc">${slides[0]?.description||''}</div>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="sprog" style="width:${100/slides.length}%"></div></div>
+    <div class="v-controls">
+      <button class="vb" onclick="goslide(-1)">&#9664;</button>
+      <button class="vb play" id="vplay" onclick="togglePlay()">&#9654;</button>
+      <button class="vb" onclick="goslide(1)">&#9654;&#9654;</button>
+      <span style="font-size:10px;color:rgba(255,255,255,0.25);margin-left:4px">வேகம்</span>
+      <select class="v-spd" id="vspd" onchange="retime()">
+        <option value="5000">0.5x</option>
+        <option value="3500" selected>1x</option>
+        <option value="2000">1.5x</option>
+        <option value="1200">2x</option>
+      </select>
+      <span class="v-ctr" id="vctr">1/${slides.length}</span>
+    </div>`;
+  sc.appendChild(player);
+
+  // Full solution
+  const solCard = document.createElement('div'); solCard.className = 'sol-card';
+  solCard.innerHTML = `<div class="sol-lbl">விரிவான தீர்வு</div><div class="sol-text">${(data.fullSolution||'').split('\n').filter(Boolean).map(p=>`<p>${p}</p>`).join('')}</div>`;
+  sc.appendChild(solCard);
+
+  // Steps grid
+  const stCard = document.createElement('div'); stCard.className = 'sol-card';
+  stCard.innerHTML = `<div class="sol-lbl">படி படியாக</div><div class="steps-g">${slides.map((s,i)=>`<div class="step-c"><div class="sn">${i+1}</div><div><div class="st">${s.icon} ${s.title}</div><div class="sd">${(s.description||'').substring(0,65)}...</div></div></div>`).join('')}</div>`;
+  sc.appendChild(stCard);
+
+  // Tips
+  if (data.tips?.length) {
+    const tipCard = document.createElement('div'); tipCard.className = 'sol-card';
+    tipCard.innerHTML = `<div class="sol-lbl">முக்கிய குறிப்புகள்</div><div class="tips-g">${data.tips.map(t=>`<div class="tip-c"><div class="tip-t">✦ ${t.title}</div><div class="tip-d">${t.detail}</div></div>`).join('')}</div>`;
+    sc.appendChild(tipCard);
+  }
+
+  setTimeout(startPlay, 800);
+}
+
+function renderSlide() {
+  if (!slides.length) return;
+  const s = slides[cur];
+  const icon = document.getElementById('sicon');
+  const title = document.getElementById('stitle');
+  const desc = document.getElementById('sdesc');
+  if (!icon) return;
+  [icon, title, desc].forEach(el => { el.style.opacity = '0'; el.style.transform = 'translateY(8px)'; });
+  setTimeout(() => {
+    icon.textContent = s.icon; title.textContent = s.title; desc.textContent = s.description;
+    [icon, title, desc].forEach(el => { el.style.transition = 'all 0.35s ease'; el.style.opacity = '1'; el.style.transform = 'none'; });
+  }, 100);
+  document.getElementById('spill').textContent = `படி ${cur+1}/${slides.length}`;
+  document.getElementById('vctr').textContent = `${cur+1}/${slides.length}`;
+  document.getElementById('sprog').style.width = `${((cur+1)/slides.length)*100}%`;
+}
+
+function goslide(d) { cur = Math.max(0, Math.min(slides.length-1, cur+d)); renderSlide(); if(cur===slides.length-1) stopPlay(); }
+function togglePlay() { playing ? stopPlay() : startPlay(); }
+function startPlay() {
+  playing = true;
+  const btn = document.getElementById('vplay'); if(btn) btn.innerHTML='&#9646;&#9646;';
+  clearInterval(timer);
+  const spd = parseInt((document.getElementById('vspd')||{value:'3500'}).value||3500);
+  timer = setInterval(() => { if(cur < slides.length-1){cur++;renderSlide();}else stopPlay(); }, spd);
+}
+function stopPlay() {
+  playing = false;
+  const btn = document.getElementById('vplay'); if(btn) btn.innerHTML='&#9654;';
+  clearInterval(timer);
+}
+function retime() { if(playing){stopPlay();startPlay();} }
+</script>
+</body>
+</html>
